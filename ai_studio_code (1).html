@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkillUp Pro - Final Stable Version (File Upload)</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- THEME SYSTEM --- */
+        :root {
+            --bg-primary: #f0f2f5; --bg-secondary: #ffffff; --bg-tertiary: #e5e7eb;
+            --text-primary: #1f2937; --text-secondary: #6b7280;
+            --accent-primary: #4f46e5; --accent-secondary: #3b82f6;
+            --accent-gradient: linear-gradient(to right, var(--accent-primary), var(--accent-secondary));
+            --input-bg: #f3f4f6; --input-border: #d1d5db;
+        }
+        .dark-mode {
+            --bg-primary: #111827; --bg-secondary: #1f2937; --bg-tertiary: #374151;
+            --text-primary: #f9fafb; --text-secondary: #9ca3af;
+            --input-bg: #374151; --input-border: #4b5563;
+        }
+        .theme-ocean { --accent-primary: #0d9488; --accent-secondary: #0ea5e9; }
+        .theme-sunset { --accent-primary: #f97316; --accent-secondary: #ef4444; }
+
+        /* Applying theme variables */
+        body { background-color: var(--bg-primary); color: var(--text-primary); font-family: 'Poppins', sans-serif; transition: background-color 0.3s, color 0.3s; padding-bottom: 80px; /* NEW: Padding for bottom nav */ }
+        .bg-secondary { background-color: var(--bg-secondary); }
+        .bg-tertiary { background-color: var(--bg-tertiary); }
+        .text-secondary { color: var(--text-secondary); }
+        .accent-gradient { background-image: var(--accent-gradient); }
+        .accent-text { color: var(--accent-primary); }
+        .admin-nav-item.active { background-color: var(--accent-primary); color: white; }
+        .custom-input { background-color: var(--input-bg); border-color: var(--input-border); }
+        .custom-input:focus { ring: 2px; ring-offset-2; border-color: transparent; ring-color: var(--accent-primary); }
+        .custom-file-input::file-selector-button {
+            margin-right: 1rem; padding: .5rem 1rem; border-radius: 9999px; border-width: 0;
+            font-size: .875rem; line-height: 1.25rem; font-weight: 600;
+            background-color: var(--accent-primary); color: white;
+            opacity: 0.8; transition: opacity 0.2s; cursor: pointer;
+        }
+        .custom-file-input::file-selector-button:hover { opacity: 1; }
+
+
+        /* Other Styles */
+        .auth-page { background: linear-gradient(135deg, #6b46c1, #3b82f6); min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+        .auth-card { background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.3); }
+        .toast { position: fixed; top: 20px; right: 20px; padding: 12px 24px; border-radius: 8px; color: white; z-index: 1050; display: none; animation: slideIn 0.3s ease-out; }
+        .toast-error { background: #ef4444; } .toast-success { background: #10b981; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .loader { animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .modal { animation: fadeIn 0.3s ease-out; z-index: 1000; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        .slider-container { position: relative; width: 100%; margin: auto; overflow: hidden; border-radius: 1rem; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .slider-track { display: flex; transition: transform 0.5s ease-in-out; }
+        .slide { min-width: 100%; box-sizing: border-box; }
+        .slider-button { position: absolute; top: 50%; transform: translateY(-50%); background-color: rgba(0, 0, 0, 0.5); color: white; border: none; cursor: pointer; border-radius: 50%; z-index: 10; height: 44px; width: 44px; transition: background-color 0.3s; }
+        .slider-button:hover { background-color: rgba(0, 0, 0, 0.8); }
+        .slider-button.prev { left: 1rem; }
+        .slider-button.next { right: 1rem; }
+        .interactive-card { transition: all 0.3s ease-in-out; }
+        .interactive-card:hover { transform: translateY(-5px); box-shadow: 0 20px 30px -10px rgba(0,0,0,0.2); }
+        
+        /* NEW: Styles for Bottom Navigation and Banner Aspect Ratio */
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background-color: var(--bg-secondary);
+            border-top: 1px solid var(--bg-tertiary);
+            display: flex; justify-content: space-around;
+            padding: 8px 0; z-index: 100; box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+        }
+        .bottom-nav-item {
+            display: flex; flex-direction: column; align-items: center;
+            font-size: 0.75rem; color: var(--text-secondary);
+            transition: color 0.2s; padding: 4px 12px;
+        }
+        .bottom-nav-item i { font-size: 1.25rem; margin-bottom: 4px; }
+        .bottom-nav-item.active { color: var(--accent-primary); }
+
+        .aspect-ratio-16-9 {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+        }
+        .aspect-ratio-16-9 img {
+            width: 100%; height: 100%; object-fit: cover;
+        }
+
+    </style>
+</head>
+<body>
+    <div id="toast" class="toast"></div>
+    <div id="loader" class="hidden fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50"><i class="fas fa-spinner text-white text-5xl loader"></i></div>
+    <div id="modalContainer"></div>
+    <div id="root"></div>
+
+    <script>
+    const App = {
+        state: { users: [], bundles: [], orders: [], banners: [], settings: {}, currentUser: null, sliderInterval: null, activeUserPage: 'home' /* NEW: Track active user page */ },
+        
+        init() {
+            // Admin Credential Handling
+            const newAdminCredentials = { id: 1, name: 'Admin', mobile: '9999999999', email: 'admin@skillup.com', password: btoa('666666'), isAdmin: true };
+            let users = []; try { users = JSON.parse(localStorage.getItem('users')) || []; } catch (e) { users = []; }
+            const adminIndex = users.findIndex(u => u.isAdmin === true || u.id === 1);
+            if (adminIndex !== -1) { users[adminIndex] = { ...users[adminIndex], ...newAdminCredentials }; } else { users.push(newAdminCredentials); }
+            this.state.users = users;
+            
+            // Load all data from localStorage with defaults
+            try { this.state.bundles = JSON.parse(localStorage.getItem('bundles')) || []; } catch(e) { this.state.bundles = []; }
+            try { this.state.orders = JSON.parse(localStorage.getItem('orders')) || []; } catch(e) { this.state.orders = []; }
+            try { this.state.banners = JSON.parse(localStorage.getItem('banners')) || [{id: 1, imageUrl: 'https://via.placeholder.com/1200x675/3B82F6/FFFFFF?text=Manage+Banners+in+Admin+Panel', title: 'Banner 1'}, {id: 2, imageUrl: 'https://via.placeholder.com/1200x675/6D28D9/FFFFFF?text=Customize+Themes+Too!', title: 'Banner 2'}]; } catch(e) { this.state.banners = []; }
+            try { this.state.settings = JSON.parse(localStorage.getItem('settings')) || { upiId: 'your-upi-id@okhdfcbank', payeeName: 'Your Name', paymentInstructions: 'Pay via UPI and upload a screenshot.', qrCodeUrl: null, activeTheme: 'theme-default' }; } catch(e) { this.state.settings = { upiId: 'your-upi-id@okhdfcbank', payeeName: 'Your Name', paymentInstructions: 'Pay via UPI and upload a screenshot.', qrCodeUrl: null, activeTheme: 'theme-default' }; }
+            
+            this.applyTheme();
+            this.saveState(); 
+            this.addEventListeners(); 
+            this.checkSession();
+        },
+        
+        saveState() { Object.keys(this.state).forEach(key => key !== 'currentUser' && key !== 'sliderInterval' && localStorage.setItem(key, JSON.stringify(this.state[key]))); },
+        checkSession() {
+            let userId = sessionStorage.getItem('loggedInUserId') || localStorage.getItem('loggedInUserId');
+            if (userId) { this.state.currentUser = this.state.users.find(u => u.id == userId); this.state.currentUser ? this.renderApp() : this.logout(); } 
+            else { this.renderAuth(); }
+        },
+        renderAuth() { 
+            document.body.className = ''; // Reset body class for auth page
+            document.getElementById('root').innerHTML = this.templates.authPage(); 
+        },
+        renderApp() {
+            this.applyTheme();
+            document.getElementById('root').innerHTML = this.templates.appPage();
+            document.getElementById('adminNav').classList.toggle('hidden', !this.state.currentUser.isAdmin);
+            // MODIFIED: Show bottom nav only for users
+            document.getElementById('bottomNav').classList.toggle('hidden', this.state.currentUser.isAdmin);
+            
+            this.state.currentUser.isAdmin ? this.renderPage('adminPanel', 'dashboard') : this.renderPage('home');
+        },
+        logout() { 
+            sessionStorage.removeItem('loggedInUserId');
+            localStorage.removeItem('loggedInUserId'); 
+            this.state.currentUser = null;
+            if(this.state.sliderInterval) clearInterval(this.state.sliderInterval); 
+            this.renderAuth(); 
+        },
+        // MODIFIED: renderPage logic is updated for new user pages
+        renderPage(component, data = null) {
+            const main = document.getElementById('mainContent'); if (!main) return;
+            if (this.state.sliderInterval) clearInterval(this.state.sliderInterval);
+            this.state.activeUserPage = ['home', 'allBundles', 'myBundles'].includes(component) ? component : this.state.activeUserPage;
+
+            if (component === 'home') { main.innerHTML = this.templates.homePage(); this.initSlider(); }
+            else if (component === 'allBundles') { main.innerHTML = this.templates.allBundlesPage(); }
+            else if (component === 'myOrders') { main.innerHTML = this.templates.myOrders(); }
+            else if (component === 'myBundles') { main.innerHTML = this.templates.myBundles(); }
+            else if (component === 'adminPanel') { main.innerHTML = this.templates.adminPanel(data || 'dashboard'); }
+
+            if (!this.state.currentUser.isAdmin) this.updateBottomNavActive();
+        },
+        // NEW: Function to update the active state of the bottom nav
+        updateBottomNavActive() {
+            document.querySelectorAll('.bottom-nav-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.dataset.page === this.state.activeUserPage) {
+                    item.classList.add('active');
+                }
+            });
+        },
+
+        addEventListeners() {
+            document.addEventListener('submit', async (e) => {
+                e.preventDefault(); const form = e.target;
+                if (form.id === 'loginForm') this.handleLogin(form, false); else if (form.id === 'adminLoginForm') this.handleLogin(form, true);
+                else if (form.id === 'registerForm') this.handleRegister(form); else if (form.id === 'settingsForm') await this.handleSaveSettings(form);
+                else if (form.id === 'bundleForm') await this.handleSaveBundle(form); else if (form.id === 'buyForm') await this.handleBuySubmit(form);
+                else if (form.id === 'bannerForm') await this.addBanner(form);
+            });
+            document.addEventListener('click', (e) => {
+                const target = e.target.closest('[data-action]');
+                const profileDropdown = document.getElementById('profileDropdown');
+                if (profileDropdown && !profileDropdown.contains(e.target)) document.getElementById('profileMenu').classList.add('hidden');
+                if (!target) return;
+                const { action, id, view, status, method, bundleId, theme, page } = target.dataset;
+                if (this.actions[action]) this.actions[action].call(this, { id, view, status, method, bundleId, theme, page, target });
+            });
+        },
+        
+        // MODIFIED: Actions object with new navigation actions
+        actions: {
+            logout() { App.logout(); },
+            toggleDarkMode() { 
+                const body = document.body;
+                body.classList.contains('dark-mode') ? body.classList.remove('dark-mode') : body.classList.add('dark-mode');
+                document.body.classList.add(this.state.settings.activeTheme); // Re-apply theme class
+            },
+            toggleProfileMenu() { document.getElementById('profileMenu').classList.toggle('hidden'); },
+            myAccount() { App.showToast('My Account page is coming soon!', 'success'); App.actions.toggleProfileMenu(); },
+            toggleAuth({ view }) {
+                document.getElementById('loginView').classList.add('hidden'); document.getElementById('registerView').classList.add('hidden');
+                document.getElementById('adminLoginView').classList.add('hidden'); document.getElementById(view).classList.remove('hidden');
+            },
+            closeModal() { App.closeModal(); },
+            // MODIFIED: Top nav home button logic
+            navHome() { App.state.currentUser.isAdmin ? App.renderPage('adminPanel', 'dashboard') : App.renderPage('home'); },
+            navOrders() { App.renderPage('myOrders'); },
+            // NEW: Bottom nav actions
+            navigate({ page }) { App.renderPage(page); },
+            navAdmin() { if(App.state.currentUser.isAdmin) App.renderPage('adminPanel', 'dashboard'); },
+            adminView({ view }) { App.renderPage('adminPanel', view); },
+            openBuyModal({ id }) { App.openModal(App.templates.paymentSelectionModal(App.state.bundles.find(b => b.id == id))); },
+            showBundleForm({ id }) { App.showBundleForm(id); },
+            deleteBundle({ id }) { App.deleteBundle(id); },
+            viewOrderDetails({ id }) { App.openModal(App.templates.orderDetailsModal(App.state.orders.find(o => o.id == id))); },
+            updateOrderStatus({ id, status }) { App.updateOrderStatus(id, status); },
+            selectPaymentMethod({ method, bundleId }) { const bundle = App.state.bundles.find(b => b.id == bundleId); if (method === 'upi') App.openModal(App.templates.upiPaymentModal(bundle)); else App.showToast('This payment method is coming soon.', 'success'); },
+            showUploadModal({ bundleId }) { App.openModal(App.templates.buyModal(App.state.bundles.find(b => b.id == bundleId))); },
+            viewBundleContent({ bundleId }) { App.openModal(App.templates.viewBundleContentModal(bundleId)) },
+            addChapterField() { const container = document.getElementById('chaptersContainer'); const newChapter = document.createElement('div'); newChapter.className = 'flex items-center gap-2 mb-2 chapter-field'; newChapter.innerHTML = `<input type="text" placeholder="Chapter Title" class="p-2 w-1/3 border rounded custom-input" required><input name="chapterVideo" type="file" class="p-2 w-2/3 border rounded custom-input custom-file-input" required><button type="button" data-action="removeChapterField" class="bg-red-500 text-white px-2 py-1 rounded">&times;</button>`; container.appendChild(newChapter); },
+            removeChapterField({ target }) { target.closest('.chapter-field').remove(); },
+            deleteBanner({ id }) { App.deleteBanner(id); },
+            setTheme({ theme }) { App.setTheme(theme); }
+        },
+
+        // --- Handler functions ---
+        handleLogin(form, isAdminLogin) {
+            const identifierInput = form.querySelector('input[name="identifier"]');
+            const passwordInput = form.querySelector('input[name="password"]');
+            const rememberMe = form.querySelector('input[type="checkbox"]')?.checked || false;
+            identifierInput.classList.remove('border-red-500'); passwordInput.classList.remove('border-red-500');
+            if (!identifierInput.value || !passwordInput.value) { this.showToast('Please enter both identifier and password.', 'error'); if (!identifierInput.value) identifierInput.classList.add('border-red-500'); if (!passwordInput.value) passwordInput.classList.add('border-red-500'); return; }
+            const password = btoa(passwordInput.value);
+            const user = this.state.users.find(u => (u.email === identifierInput.value || u.mobile === identifierInput.value) && u.password === password && (isAdminLogin ? u.isAdmin === true : !u.isAdmin) );
+            if (user) {
+                if (rememberMe) { localStorage.setItem('loggedInUserId', user.id); } else { sessionStorage.setItem('loggedInUserId', user.id); }
+                this.state.currentUser = user; this.showToast('Login Successful!', 'success'); this.renderApp(); 
+            } else { this.showToast('Invalid identifier or password.', 'error'); identifierInput.classList.add('border-red-500'); passwordInput.classList.add('border-red-500'); }
+        },
+        handleRegister(form) {
+             this.showLoader(true); const { name, mobile, email, password } = form;
+            if (this.state.users.find(u => u.email === email.value || u.mobile === mobile.value)) { this.showToast('User with this email or mobile already exists.', 'error'); this.showLoader(false); return; }
+            const newUser = { id: Date.now(), name: name.value, mobile: mobile.value, email: email.value, password: btoa(password.value), isAdmin: false };
+            this.state.users.push(newUser); this.saveState(); this.showToast('Registration successful! Please login.', 'success');
+            this.actions.toggleAuth({ view: 'loginView' }); this.showLoader(false);
+        },
+        async handleSaveSettings(form) {
+            this.showLoader(true);
+            const qrCodeFile = form.qrCodeUrl.files[0];
+            if (qrCodeFile) this.state.settings.qrCodeUrl = await this.readFileAsDataURL(qrCodeFile);
+            this.state.settings.upiId = form.upiId.value; this.state.settings.payeeName = form.payeeName.value; this.state.settings.paymentInstructions = form.paymentInstructions.value;
+            this.saveState(); this.showLoader(false); this.showToast('Settings saved successfully!', 'success'); this.renderPage('adminPanel', 'settings');
+        },
+        async handleSaveBundle(form) {
+            this.showLoader(true);
+            const id = form.bundleId.value, title = form.bundleTitle.value, description = form.bundleDescription.value, price = form.bundlePrice.value, logoFile = form.bundleLogo.files[0];
+            const chapterFields = Array.from(form.querySelectorAll('.chapter-field'));
+            const chapters = [];
+            for (const field of chapterFields) {
+                const title = field.querySelector('input[type="text"]').value; const videoFile = field.querySelector('input[type="file"]').files[0];
+                let videoUrl = field.dataset.existingUrl || null;
+                if (videoFile) { this.showToast(`Processing video: ${videoFile.name}...`, 'success'); videoUrl = await this.readFileAsDataURL(videoFile); }
+                chapters.push({ title, videoUrl });
+            }
+            let bundleData = { title, description, price: parseFloat(price), chapters }; if (logoFile) bundleData.logo = await this.readFileAsDataURL(logoFile);
+            if (id) { const index = this.state.bundles.findIndex(b => b.id == id); this.state.bundles[index] = { ...this.state.bundles[index], ...bundleData }; } 
+            else { bundleData.id = Date.now(); if (!bundleData.logo) bundleData.logo = 'https://via.placeholder.com/400x250.png/E0E7FF/4F46E5?text=New+Bundle'; this.state.bundles.push(bundleData); }
+            this.saveState(); this.showLoader(false); this.showToast('Bundle saved successfully!', 'success'); this.renderPage('adminPanel', 'bundles');
+        },
+        async handleBuySubmit(form) {
+            this.showLoader(true);
+            const bundleId = form.bundleId.value, upiTransactionId = form.upiId.value, screenshotFile = form.screenshot.files[0];
+            if (!screenshotFile || !upiTransactionId) { this.showToast('Please provide UPI ID and screenshot both.', 'error'); this.showLoader(false); return; }
+            const screenshotUrl = await this.readFileAsDataURL(screenshotFile); const bundle = this.state.bundles.find(b => b.id == bundleId);
+            const newOrder = { id: Date.now(), userId: this.state.currentUser.id, bundleId: bundle.id, bundleTitle: bundle.title, userName: this.state.currentUser.name, userEmail: this.state.currentUser.email, amount: bundle.price, screenshotUrl: screenshotUrl, upiTransactionId: upiTransactionId, status: 'pending', orderDate: new Date().toISOString() };
+            this.state.orders.push(newOrder); this.saveState();
+            this.showLoader(false); this.closeModal(); this.showToast('Order placed successfully! Please wait for approval.', 'success'); this.renderPage('myOrders');
+        },
+        deleteBundle(id) { if (confirm('Are you sure you want to delete this bundle?')) { this.state.bundles = this.state.bundles.filter(b => b.id != id); this.saveState(); this.showToast('Bundle deleted.', 'success'); this.renderPage('adminPanel', 'bundles');}},
+        updateOrderStatus(id, status) {
+             const orderIndex = this.state.orders.findIndex(o => o.id == id);
+            if (orderIndex !== -1) { this.state.orders[orderIndex].status = status; this.saveState(); this.showToast(`Order has been ${status}.`, 'success'); this.closeModal(); const currentAdminView = document.querySelector('.admin-nav-item.active')?.dataset.view || 'dashboard'; this.renderPage('adminPanel', currentAdminView); }
+        },
+        async addBanner(form) {
+            this.showLoader(true);
+            const title = form.title.value; const imageFile = form.imageFile.files[0];
+            if (!imageFile) { this.showToast('Banner Image file is required.', 'error'); this.showLoader(false); return; }
+            const imageUrl = await this.readFileAsDataURL(imageFile); const newBanner = { id: Date.now(), imageUrl, title };
+            this.state.banners.push(newBanner); this.saveState(); this.showLoader(false); this.showToast('Banner added successfully!', 'success'); this.renderPage('adminPanel', 'banners');
+        },
+        deleteBanner(id) { this.state.banners = this.state.banners.filter(b => b.id != id); this.saveState(); this.showToast('Banner removed.', 'success'); this.renderPage('adminPanel', 'banners'); },
+        applyTheme() { 
+            const isDarkMode = document.body.classList.contains('dark-mode');
+            document.body.className = `${this.state.settings.activeTheme || 'theme-default'}`;
+            if(isDarkMode) document.body.classList.add('dark-mode');
+        },
+        setTheme(themeName) { this.state.settings.activeTheme = themeName; this.applyTheme(); this.saveState(); this.showToast(`Theme changed to ${themeName.split('-')[1]}!`, 'success'); this.renderPage('adminPanel', 'themes'); },
+
+        // --- Utility functions ---
+        showLoader: (show) => document.getElementById('loader').classList.toggle('hidden', !show),
+        showToast: (message, type = 'success') => { const t = document.getElementById('toast'); t.textContent = message; t.className = `toast toast-${type}`; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 4000); },
+        openModal: (html) => document.getElementById('modalContainer').innerHTML = html,
+        closeModal: () => document.getElementById('modalContainer').innerHTML = '',
+        readFileAsDataURL: (file) => new Promise((resolve, reject) => { const r = new FileReader(); r.onload = e => resolve(e.target.result); r.onerror = e => reject(e); r.readAsDataURL(file); }),
+        showBundleForm(id) { const bundle = id ? App.state.bundles.find(b => b.id == id) : null; const container = document.getElementById('bundleFormContainer'); if (container) { container.innerHTML = this.templates.bundleForm(bundle); container.classList.remove('hidden'); document.getElementById('bundleListContainer').classList.add('hidden');} else { console.error("Bundle form container not found!"); } },
+        initSlider() {
+             const track = document.querySelector('.slider-track'); if (!track || App.state.banners.length === 0) return;
+            const slides = Array.from(track.children); const nextButton = document.querySelector('.slider-button.next'); const prevButton = document.querySelector('.slider-button.prev');
+            let slideIndex = 0;
+            const moveToSlide = (index) => { if (index >= slides.length) index = 0; if (index < 0) index = slides.length - 1; track.style.transform = 'translateX(-' + index * 100 + '%)'; slideIndex = index; };
+            if(nextButton) nextButton.addEventListener('click', () => moveToSlide(slideIndex + 1)); 
+            if(prevButton) prevButton.addEventListener('click', () => moveToSlide(slideIndex - 1));
+            if(this.state.sliderInterval) clearInterval(this.state.sliderInterval);
+            this.state.sliderInterval = setInterval(() => moveToSlide(slideIndex + 1), 5000);
+        },
+        
+        // MODIFIED: Templates object is restructured
+        templates: {
+            authPage() {
+                return `<div class="auth-page"><div class="w-full max-w-md p-8 space-y-8 text-white auth-card rounded-2xl">
+                    <div id="loginView">
+                        <h2 class="text-3xl font-bold text-center">User Login</h2>
+                        <form id="loginForm" class="mt-8 space-y-6">
+                            <input name="identifier" type="text" class="w-full p-3 bg-white bg-opacity-20 rounded-lg placeholder-white border border-transparent focus:ring-2 focus:ring-white" placeholder="Email or Mobile">
+                            <input name="password" type="password" class="w-full p-3 bg-white bg-opacity-20 rounded-lg placeholder-white border border-transparent focus:ring-2 focus:ring-white" placeholder="Password">
+                            <div class="flex items-center justify-between"><label class="flex items-center text-sm"><input type="checkbox" class="h-4 w-4 rounded mr-2 accent-blue-400"> Remember Me</label></div>
+                            <button type="submit" class="w-full p-3 font-bold bg-blue-500 rounded-lg hover:bg-blue-600 transition-colors duration-300">Login</button>
+                        </form>
+                        <p class="mt-4 text-center">Don't have an account? <button data-action="toggleAuth" data-view="registerView" class="font-bold hover:underline">Register</button></p>
+                        <p class="mt-2 text-center">Are you an admin? <button data-action="toggleAuth" data-view="adminLoginView" class="font-bold hover:underline">Admin Login</button></p>
+                    </div>
+                    <div id="registerView" class="hidden">
+                        <h2 class="text-3xl font-bold text-center">Create Account</h2>
+                        <form id="registerForm" class="mt-8 space-y-4">
+                            <input name="name" type="text" class="w-full p-3 bg-white bg-opacity-20 rounded-lg placeholder-white" placeholder="Full Name" required>
+                            <input name="mobile" type="tel" class="w-full p-3 bg-white bg-opacity-20 rounded-lg placeholder-white" placeholder="Mobile Number" required>
+                            <input name="email" type="email" class="w-full p-3 bg-white bg-opacity-20 rounded-lg placeholder-white" placeholder="Email Address" required>
+                            <input name="password" type="password" class="w-full p-3 bg-white bg-opacity-20 rounded-lg placeholder-white" placeholder="Password" required>
+                            <button type="submit" class="w-full p-3 font-bold bg-green-500 rounded-lg hover:bg-green-600 transition-colors">Register</button>
+                        </form>
+                        <p class="mt-4 text-center">Already have an account? <button data-action="toggleAuth" data-view="loginView" class="font-bold hover:underline">Login</button></p>
+                    </div>
+                    <div id="adminLoginView" class="hidden">
+                        <h2 class="text-3xl font-bold text-center">Admin Login</h2>
+                        <form id="adminLoginForm" class="mt-8 space-y-6">
+                            <input name="identifier" type="text" class="w-full p-3 bg-white bg-opacity-20 rounded-lg placeholder-white" placeholder="Admin Email or Mobile" required>
+                            <input name="password" type="password" class="w-full p-3 bg-white bg-opacity-20 rounded-lg placeholder-white" placeholder="Admin Password" required>
+                            <button type="submit" class="w-full p-3 font-bold bg-purple-500 rounded-lg hover:bg-purple-600 transition-colors">Admin Login</button>
+                        </form>
+                        <p class="mt-4 text-center">Not an admin? <button data-action="toggleAuth" data-view="loginView" class="font-bold hover:underline">User Login</button></p>
+                    </div>
+                </div></div>`;
+            },
+            appPage() {
+                 return `<div class="min-h-screen">
+                    <header class="bg-secondary shadow-lg sticky top-0 z-40 p-4 flex justify-between items-center">
+                        <div class="text-2xl font-bold bg-clip-text text-transparent accent-gradient">SkillUp Pro</div>
+                        <!-- MODIFIED: Top Nav is hidden on small screens for users -->
+                        <nav class="hidden md:flex items-center space-x-6 font-semibold">
+                           <button data-action="navHome" class="hover:text-gray-900 dark:hover:text-white transition-colors duration-300"><i class="fas fa-home mr-2 accent-text"></i>Home</button>
+                           <!-- This top nav is mainly for Admins or large screens now -->
+                           <button data-action="navigate" data-page="myOrders" class="hover:text-gray-900 dark:hover:text-white transition-colors duration-300"><i class="fas fa-receipt mr-2 accent-text"></i>My Orders</button>
+                           <button data-action="navigate" data-page="myBundles" class="hover:text-gray-900 dark:hover:text-white transition-colors duration-300"><i class="fas fa-box-open mr-2 accent-text"></i>My Bundles</button>
+                        </nav>
+                        <div class="flex items-center space-x-4">
+                            <div id="adminNav" class="hidden"><button data-action="navAdmin" class="font-bold accent-text hover:opacity-80 transition-opacity duration-300"><i class="fas fa-user-shield mr-2"></i>Admin</button></div>
+                            <button data-action="toggleDarkMode" class="text-xl w-10 h-10 flex items-center justify-center rounded-full hover:bg-tertiary transition-colors duration-300"><i class="fas fa-moon"></i></button>
+                            <div id="profileDropdown" class="relative">
+                                <button data-action="toggleProfileMenu" class="w-10 h-10 bg-tertiary rounded-full flex items-center justify-center text-xl"><i class="fas fa-user-circle"></i></button>
+                                <div id="profileMenu" class="hidden absolute right-0 mt-2 w-56 bg-secondary rounded-md shadow-2xl z-50 border dark:border-gray-700/50">
+                                    <div class="p-3 border-b border-gray-200 dark:border-gray-700/50"><p class="font-semibold text-md">${App.state.currentUser.name}</p><p class="text-sm text-secondary truncate">${App.state.currentUser.email}</p></div>
+                                    <a href="#" data-action="myAccount" class="flex items-center px-4 py-3 text-sm hover:bg-tertiary transition-colors duration-200"><i class="fas fa-user-edit w-6 mr-2"></i>My Account</a>
+                                    <a href="#" data-action="logout" class="flex items-center px-4 py-3 text-sm text-red-600 dark:text-red-400 hover:bg-tertiary transition-colors duration-200"><i class="fas fa-sign-out-alt w-6 mr-2"></i>Logout</a>
+                                </div>
+                            </div>
+                        </div>
+                    </header>
+                    <main id="mainContent" class="p-4 md:p-8"></main>
+                    <!-- NEW: Bottom Navigation Bar -->
+                    <nav id="bottomNav" class="bottom-nav hidden">
+                         <button data-action="navigate" data-page="home" class="bottom-nav-item active">
+                             <i class="fas fa-home"></i><span>Home</span>
+                         </button>
+                         <button data-action="navigate" data-page="allBundles" class="bottom-nav-item">
+                             <i class="fas fa-th-large"></i><span>All Bundles</span>
+                         </button>
+                         <button data-action="navigate" data-page="myBundles" class="bottom-nav-item">
+                            <i class="fas fa-box-open"></i><span>My Bundles</span>
+                         </button>
+                    </nav>
+                </div>`;
+            },
+            // NEW: Home page template
+            homePage() {
+                const bannerSlides = App.state.banners.map(b => `<div class="slide aspect-ratio-16-9"><img src="${b.imageUrl}" alt="${b.title}"></div>`).join('');
+                return `<div class="slider-container mb-8">
+                            ${bannerSlides ? `<div class="slider-track">${bannerSlides}</div>` : `<div class="slide aspect-ratio-16-9"><img src="https://via.placeholder.com/1200x675/CCCCCC/FFFFFF?text=No+Banners+Set" alt="No Banners"></div>`}
+                            <button class="slider-button prev"><i class="fas fa-chevron-left"></i></button>
+                            <button class="slider-button next"><i class="fas fa-chevron-right"></i></button>
+                        </div>
+                        <div class="text-center">
+                            <h1 class="text-4xl font-bold mb-2">Welcome to SkillUp Pro!</h1>
+                            <p class="text-secondary mb-6">Your journey to new skills starts here.</p>
+                            <button data-action="navigate" data-page="allBundles" class="accent-gradient text-white px-8 py-3 rounded-lg font-bold shadow-lg hover:shadow-xl transition-all duration-300">Explore All Bundles</button>
+                        </div>`;
+            },
+            // NEW: All Bundles page template (old userPanel)
+            allBundlesPage() {
+                const bundles = App.state.bundles.map(b => `<div class="bg-secondary rounded-xl shadow-lg overflow-hidden interactive-card">
+                        <img class="h-52 w-full object-cover" src="${b.logo}" alt="${b.title}">
+                        <div class="p-6">
+                            <h3 class="text-xl font-bold mb-2 truncate">${b.title}</h3>
+                            <p class="text-secondary mb-4 h-20 overflow-hidden text-sm">${b.description}</p>
+                            <div class="flex justify-between items-center mt-4">
+                                <span class="text-3xl font-bold accent-text">₹${b.price}</span>
+                                <button data-action="openBuyModal" data-id="${b.id}" class="accent-gradient text-white px-6 py-2 rounded-lg font-bold shadow-md hover:shadow-xl transition-all duration-300">Buy Now</button>
+                            </div>
+                        </div>
+                    </div>`).join('');
+                return `<h2 class="text-3xl md:text-4xl font-bold mb-8 text-center">Explore Our Bundles</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">${bundles || '<p class="text-center col-span-3">No bundles available at the moment.</p>'}</div>`;
+            },
+            adminPanel(view) { 
+                const navItems = ['dashboard', 'approvals', 'bundles', 'banners', 'themes', 'orders', 'settings'];
+                const navIcons = ['fa-tachometer-alt', 'fa-check-double', 'fa-box-open', 'fa-images', 'fa-palette', 'fa-receipt', 'fa-cog'];
+                const nav = navItems.map((item, idx) => `<li><button data-action="adminView" data-view="${item}" class="admin-nav-item w-full text-left p-3 rounded-lg flex items-center ${view === item ? 'active':''} transition-all duration-200 hover:bg-gray-500/10"><i class="fas ${navIcons[idx]} w-6 mr-3"></i>${item.charAt(0).toUpperCase() + item.slice(1)}</button></li>`).join('');
+                let content = App.templates.adminTemplates[view] ? App.templates.adminTemplates[view]() : App.templates.adminTemplates.dashboard();
+                return `<h2 class="text-4xl font-bold mb-6">Admin Panel</h2><div class="flex flex-col md:flex-row gap-8"><nav class="w-full md:w-1/4"><ul class="space-y-2">${nav}</ul></nav><div id="adminContentArea" class="w-full md:w-3/4">${content}</div></div>`; 
+            },
+            // MODIFIED: UPI Payment Modal
+            upiPaymentModal(bundle) {
+                const s = App.state.settings;
+                // NEW: Construct the UPI intent URL
+                const upiUrl = `upi://pay?pa=${s.upiId}&pn=${encodeURIComponent(s.payeeName)}&am=${bundle.price}&cu=INR&tn=${encodeURIComponent('Payment for ' + bundle.title)}`;
+                return `<div class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 modal">
+                            <div class="bg-secondary rounded-xl shadow-2xl w-full max-w-md">
+                                <div class="p-6 border-b flex justify-between items-center"><h3 class="text-xl font-bold">Pay with UPI</h3><button data-action="closeModal" class="text-2xl hover:opacity-70">&times;</button></div>
+                                <div class="p-6 text-center space-y-4">
+                                    <p class="font-semibold text-lg">Scan QR or Pay with App</p>
+                                    ${s.qrCodeUrl ? `<img src="${s.qrCodeUrl}" class="w-48 h-48 mx-auto border rounded-lg" alt="UPI QR Code">` : ''}
+                                    <div>
+                                        <p class="font-semibold">Payee: ${s.payeeName}</p>
+                                        <p class="font-semibold text-lg accent-text">${s.upiId}</p>
+                                    </div>
+                                    <!-- NEW: UPI Intent Link -->
+                                    <a href="${upiUrl}" class="w-full block bg-green-500 text-white p-3 rounded-lg font-bold text-lg hover:bg-green-600 transition-colors">
+                                        <i class="fas fa-mobile-alt mr-2"></i>Pay ₹${bundle.price} Now
+                                    </a>
+                                    <p class="text-secondary text-sm">${s.paymentInstructions}</p>
+                                    <button data-action="showUploadModal" data-bundle-id="${bundle.id}" class="w-full accent-gradient text-white p-3 rounded-lg font-bold">I have paid, Proceed to Upload</button>
+                                </div>
+                            </div>
+                        </div>`;
+            },
+            // ... All other templates remain unchanged ...
+            adminTemplates: {
+                dashboard() {
+                     const stats = [
+                        { title: 'Total Users', value: App.state.users.filter(u => !u.isAdmin).length, icon: 'fa-users', color: 'blue' },
+                        { title: 'Total Bundles', value: App.state.bundles.length, icon: 'fa-box-open', color: 'green' },
+                        { title: 'Total Orders', value: App.state.orders.length, icon: 'fa-receipt', color: 'yellow' },
+                        { title: 'Pending Orders', value: App.state.orders.filter(o => o.status === 'pending').length, icon: 'fa-hourglass-half', color: 'red' }
+                    ];
+                    return `<div class="grid grid-cols-1 md:grid-cols-2 gap-6">${stats.map(s => `<div class="bg-secondary p-6 rounded-xl shadow-lg flex items-center interactive-card"><div class="w-16 h-16 rounded-full flex items-center justify-center bg-${s.color}-100 dark:bg-gray-700 mr-5"><i class="fas ${s.icon} text-${s.color}-500 text-3xl"></i></div><div><p class="text-secondary">${s.title}</p><p class="text-3xl font-bold">${s.value}</p></div></div>`).join('')}</div>`;
+                },
+                banners() {
+                    const list = App.state.banners.map(b => `<div class="bg-tertiary p-3 rounded-lg flex justify-between items-center"><div class="flex items-center"><img src="${b.imageUrl}" class="w-16 h-10 object-cover rounded-md mr-4" alt="${b.title}"><p class="font-semibold">${b.title || 'Untitled Banner'}</p></div><button data-action="deleteBanner" data-id="${b.id}" class="bg-red-500 text-white w-8 h-8 rounded-md shadow-sm hover:bg-red-600 transition-colors">&times;</button></div>`).join('');
+                    return `<div class="bg-secondary p-6 rounded-xl shadow-lg"><h3 class="text-2xl font-bold mb-4">Manage Banners</h3><div class="space-y-3 mb-6">${list || "<p class='text-secondary text-center'>No banners yet.</p>"}</div><form id="bannerForm" class="border-t border-gray-200 dark:border-gray-700 pt-4 space-y-4"><h4 class="font-bold text-lg">Add New Banner</h4><div><label class="block font-semibold mb-1">Banner Image File</label><input name="imageFile" type="file" accept="image/*" class="w-full text-sm custom-input custom-file-input" required></div><div><label class="block font-semibold mb-1">Banner Title (Optional)</label><input name="title" type="text" class="p-3 w-full border rounded custom-input" placeholder="e.g., Summer Sale"></div><button type="submit" class="w-full accent-gradient text-white p-3 rounded-lg font-bold">Add Banner</button></form></div>`;
+                },
+                themes() {
+                    const themes = [ { name: 'Default', class: 'theme-default', colors: ['#4f46e5', '#3b82f6'] }, { name: 'Ocean Breeze', class: 'theme-ocean', colors: ['#0d9488', '#0ea5e9'] }, { name: 'Sunset Glow', class: 'theme-sunset', colors: ['#f97316', '#ef4444'] } ];
+                    return `<div class="bg-secondary p-6 rounded-xl shadow-lg"><h3 class="text-2xl font-bold mb-4">Customize Theme</h3><p class="text-secondary mb-6">Choose a theme to instantly change the look and feel of the entire website.</p><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${themes.map(t => `<div class="border rounded-lg p-4 cursor-pointer interactive-card ${App.state.settings.activeTheme === t.class ? 'ring-2 ring-offset-2' : ''}" data-action="setTheme" data-theme="${t.class}" style="--ring-color: ${t.colors[0]}"><p class="font-bold mb-2">${t.name}</p><div class="flex space-x-2">${t.colors.map(c => `<div class="w-8 h-8 rounded-full" style="background-color: ${c};"></div>`).join('')}</div></div>`).join('')}</div></div>`;
+                },
+                approvals() { const pendingOrders = App.state.orders.filter(o => o.status === 'pending'); return `<div class="bg-secondary p-6 rounded-xl shadow-lg"><h3 class="text-2xl font-bold mb-4">Manage Approvals ✅</h3><div class="overflow-x-auto"><table class="w-full text-left"><thead><tr class="border-b-2 border-gray-200 dark:border-gray-700"><th class="p-3">User</th><th class="p-3">Bundle</th><th class="p-3">Amount</th><th class="p-3">Date</th><th class="p-3">Action</th></tr></thead><tbody>${pendingOrders.length > 0 ? pendingOrders.map(o => `<tr class="border-b border-gray-200 dark:border-gray-700 hover:bg-tertiary transition-colors"><td class="p-3">${o.userName}</td><td class="p-3">${o.bundleTitle}</td><td class="p-3">₹${o.amount}</td><td class="p-3">${new Date(o.orderDate).toLocaleDateString()}</td><td class="p-3"><button data-action="viewOrderDetails" data-id="${o.id}" class="accent-gradient text-white px-4 py-2 rounded-md shadow-sm hover:opacity-90 transition-opacity">Verify & Act</button></td></tr>`).join('') : `<tr><td colspan="5" class="p-4 text-center text-secondary">No pending approvals.</td></tr>`}</tbody></table></div></div>`; },
+                orders() { const allOrders = App.state.orders; return `<div class="bg-secondary p-6 rounded-xl shadow-lg"><h3 class="text-2xl font-bold mb-4">All Orders History 🧾</h3><div class="overflow-x-auto"><table class="w-full text-left"><thead><tr class="border-b-2 border-gray-200 dark:border-gray-700"><th class="p-3">User</th><th class="p-3">Bundle</th><th class="p-3">Amount</th><th class="p-3">Date</th><th class="p-3">Status</th><th class="p-3">Action</th></tr></thead><tbody>${allOrders.length > 0 ? allOrders.map(o => `<tr class="border-b border-gray-200 dark:border-gray-700 hover:bg-tertiary transition-colors"><td class="p-3">${o.userName}</td><td class="p-3">${o.bundleTitle}</td><td class="p-3">₹${o.amount}</td><td class="p-3">${new Date(o.orderDate).toLocaleDateString()}</td><td class="p-3"><span class="px-2 py-1 font-semibold text-xs rounded-full ${o.status === 'approved' ? 'bg-green-200 text-green-800' : o.status === 'rejected' ? 'bg-red-200 text-red-800' : 'bg-yellow-200 text-yellow-800'}">${o.status}</span></td><td class="p-3"><button data-action="viewOrderDetails" data-id="${o.id}" class="bg-gray-500 text-white px-3 py-1 rounded-md shadow-sm hover:bg-gray-600 transition-colors">Details</button></td></tr>`).join('') : `<tr><td colspan="6" class="p-4 text-center text-secondary">No orders found.</td></tr>`}</tbody></table></div></div>`; },
+                bundles() { 
+                    const bundleList = App.state.bundles.map(b => `<div class="bg-tertiary p-4 rounded-lg flex justify-between items-center"><div class="flex items-center gap-4"><img src="${b.logo}" class="w-16 h-16 object-cover rounded-md" alt="${b.title}"><div><p class="font-bold">${b.title}</p><p class="text-sm text-secondary">₹${b.price}</p></div></div><div class="flex gap-2"><button data-action="showBundleForm" data-id="${b.id}" class="bg-blue-500 text-white w-9 h-9 rounded-md shadow-sm hover:bg-blue-600"><i class="fas fa-edit"></i></button><button data-action="deleteBundle" data-id="${b.id}" class="bg-red-500 text-white w-9 h-9 rounded-md shadow-sm hover:bg-red-600"><i class="fas fa-trash"></i></button></div></div>`).join('');
+                    return `<div class="bg-secondary p-6 rounded-xl shadow-lg"><div id="bundleListContainer"><div class="flex justify-between items-center mb-4"><h3 class="text-2xl font-bold">Manage Bundles</h3><button data-action="showBundleForm" class="accent-gradient text-white px-4 py-2 rounded-lg font-bold">Add New Bundle</button></div><div class="space-y-4">${bundleList || '<p class="text-center text-secondary">No bundles created yet.</p>'}</div></div><div id="bundleFormContainer" class="hidden"></div></div>`; 
+                },
+                settings() { 
+                    const s = App.state.settings;
+                    return `<div class="bg-secondary p-6 rounded-xl shadow-lg"><h3 class="text-2xl font-bold mb-4">Payment Settings</h3><form id="settingsForm" class="space-y-6"><div><label class="block font-semibold mb-1">Payee Name</label><input name="payeeName" type="text" value="${s.payeeName || ''}" class="p-3 w-full border rounded custom-input" required></div><div><label class="block font-semibold mb-1">UPI ID</label><input name="upiId" type="text" value="${s.upiId || ''}" class="p-3 w-full border rounded custom-input" placeholder="example@upi" required></div><div><label class="block font-semibold mb-1">Current UPI QR Code</label>${s.qrCodeUrl ? `<img src="${s.qrCodeUrl}" class="w-32 h-32 border rounded-md my-2">` : '<p class="text-secondary text-sm">No QR Code uploaded.</p>'}<label class="block font-semibold mb-1 mt-2">Upload New QR Code (Optional)</label><input name="qrCodeUrl" type="file" accept="image/*" class="w-full text-sm custom-input custom-file-input"></div><div><label class="block font-semibold mb-1">Payment Instructions</label><textarea name="paymentInstructions" rows="4" class="p-3 w-full border rounded custom-input" required>${s.paymentInstructions || ''}</textarea></div><button type="submit" class="w-full accent-gradient text-white p-3 rounded-lg font-bold">Save Settings</button></form></div>`; 
+                },
+            },
+            myOrders() {
+                const userOrders = App.state.orders.filter(o => o.userId === App.state.currentUser.id).reverse();
+                const orderRows = userOrders.map(o => `<tr class="border-b border-gray-200 dark:border-gray-700 hover:bg-tertiary transition-colors"><td class="p-3">${o.bundleTitle}</td><td class="p-3">₹${o.amount}</td><td class="p-3">${new Date(o.orderDate).toLocaleDateString()}</td><td class="p-3"><span class="px-2 py-1 font-semibold text-xs rounded-full ${o.status === 'approved' ? 'bg-green-200 text-green-800' : o.status === 'rejected' ? 'bg-red-200 text-red-800' : 'bg-yellow-200 text-yellow-800'}">${o.status}</span></td></tr>`).join('');
+                return `<div class="bg-secondary p-6 rounded-xl shadow-lg"><h2 class="text-3xl font-bold mb-6">My Order History</h2><div class="overflow-x-auto"><table class="w-full text-left"><thead><tr class="border-b-2 border-gray-200 dark:border-gray-700"><th class="p-3">Bundle</th><th class="p-3">Amount</th><th class="p-3">Date</th><th class="p-3">Status</th></tr></thead><tbody>${orderRows || '<tr><td colspan="4" class="p-4 text-center text-secondary">You have not placed any orders yet.</td></tr>'}</tbody></table></div></div>`;
+            },
+            myBundles() {
+                const approvedOrderIds = App.state.orders.filter(o => o.userId === App.state.currentUser.id && o.status === 'approved').map(o => o.bundleId);
+                const myBundles = App.state.bundles.filter(b => approvedOrderIds.includes(b.id));
+                const bundleCards = myBundles.map(b => `<div class="bg-secondary rounded-xl shadow-lg overflow-hidden interactive-card"><img class="h-52 w-full object-cover" src="${b.logo}" alt="${b.title}"><div class="p-6"><h3 class="text-xl font-bold mb-2 truncate">${b.title}</h3><button data-action="viewBundleContent" data-bundle-id="${b.id}" class="w-full mt-4 accent-gradient text-white px-6 py-2 rounded-lg font-bold shadow-md hover:shadow-xl transition-all duration-300">View Content</button></div></div>`).join('');
+                return `<h2 class="text-3xl md:text-4xl font-bold mb-8 text-center">My Purchased Bundles</h2><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">${bundleCards || '<p class="text-center col-span-3 text-secondary">You do not have access to any bundles. Purchase a bundle to get started.</p>'}</div>`;
+            },
+            viewBundleContentModal(bundleId) {
+                const bundle = App.state.bundles.find(b => b.id == bundleId);
+                const chapterList = bundle.chapters.map((c, index) => `<li class="py-3 sm:py-4"><div class="flex items-center space-x-4"><div class="flex-shrink-0"><i class="fas fa-play-circle text-2xl accent-text"></i></div><div class="flex-1 min-w-0"><p class="text-md font-medium truncate">${index + 1}. ${c.title}</p></div>${c.videoUrl ? `<a href="${c.videoUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center text-base font-semibold accent-text hover:underline">Watch <i class="fas fa-external-link-alt ml-2 text-sm"></i></a>` : '<span class="text-sm text-secondary">No Video</span>'}</div></li>`).join('');
+                return `<div class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 modal"><div class="bg-secondary rounded-xl shadow-2xl w-full max-w-2xl max-h-full overflow-y-auto"><div class="p-6 border-b flex justify-between items-center"><h3 class="text-2xl font-bold">${bundle.title} - Content</h3><button data-action="closeModal" class="text-2xl hover:opacity-70">&times;</button></div><div class="p-6"><ul class="divide-y divide-gray-200 dark:divide-gray-700">${chapterList || '<li>No chapters found for this bundle.</li>'}</ul></div></div></div>`;
+            },
+            paymentSelectionModal(bundle) {
+                return `<div class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 modal"><div class="bg-secondary rounded-xl shadow-2xl w-full max-w-md text-center"><div class="p-6 border-b"><h3 class="text-2xl font-bold">Select Payment Method</h3></div><div class="p-8 space-y-4"><p class="text-secondary">You are about to purchase "${bundle.title}" for ₹${bundle.price}.</p><button data-action="selectPaymentMethod" data-method="upi" data-bundle-id="${bundle.id}" class="w-full bg-blue-500 text-white p-4 rounded-lg font-bold text-lg hover:bg-blue-600 transition-colors"><i class="fas fa-qrcode mr-3"></i>Pay with UPI</button><button data-action="selectPaymentMethod" data-method="card" data-bundle-id="${bundle.id}" class="w-full bg-gray-400 text-white p-4 rounded-lg font-bold text-lg cursor-not-allowed" disabled><i class="fas fa-credit-card mr-3"></i>Card / Other (Coming Soon)</button></div><div class="p-4 bg-tertiary/50"><button data-action="closeModal" class="text-secondary hover:text-primary">Cancel</button></div></div></div>`;
+            },
+            buyModal(bundle) {
+                return `<div class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 modal"><div class="bg-secondary rounded-xl shadow-2xl w-full max-w-md"><div class="p-6 border-b flex justify-between items-center"><h3 class="text-xl font-bold">Confirm Your Purchase</h3><button data-action="closeModal" class="text-2xl hover:opacity-70">&times;</button></div><form id="buyForm" class="p-6 space-y-4"><input type="hidden" name="bundleId" value="${bundle.id}"><div><label class="block font-semibold mb-1">Bundle</label><p class="p-3 bg-tertiary rounded">${bundle.title}</p></div><div><label class="block font-semibold mb-1">Amount</label><p class="p-3 bg-tertiary rounded">₹${bundle.price}</p></div><div><label class="block font-semibold mb-1">UPI Transaction ID</label><input name="upiId" type="text" class="p-3 w-full border rounded custom-input" placeholder="Enter your 12-digit transaction ID" required></div><div><label class="block font-semibold mb-1">Payment Screenshot</label><input name="screenshot" type="file" accept="image/*" class="w-full text-sm custom-input custom-file-input" required></div><button type="submit" class="w-full accent-gradient text-white p-3 rounded-lg font-bold">Submit for Approval</button></form></div></div>`;
+            },
+            orderDetailsModal(o) {
+                return `<div class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 modal"><div class="bg-secondary rounded-xl shadow-2xl w-full max-w-lg max-h-full overflow-y-auto"><div class="p-6 border-b flex justify-between items-center"><h3 class="text-xl font-bold">Order Details</h3><button data-action="closeModal" class="text-2xl hover:opacity-70">&times;</button></div><div class="p-6 space-y-4"><div><p class="font-semibold">User:</p><p>${o.userName} (${o.userEmail})</p></div><div><p class="font-semibold">Bundle:</p><p>${o.bundleTitle}</p></div><div><p class="font-semibold">Amount:</p><p>₹${o.amount}</p></div><div><p class="font-semibold">Order Date:</p><p>${new Date(o.orderDate).toLocaleString()}</p></div><div><p class="font-semibold">UPI Transaction ID:</p><p>${o.upiTransactionId}</p></div><div><p class="font-semibold">Payment Screenshot:</p><a href="${o.screenshotUrl}" target="_blank"><img src="${o.screenshotUrl}" class="max-w-xs border rounded-lg mt-1" alt="Screenshot"></a></div></div>${o.status === 'pending' ? `<div class="p-4 bg-tertiary/50 flex justify-end gap-3"><button data-action="updateOrderStatus" data-id="${o.id}" data-status="rejected" class="bg-red-500 text-white px-5 py-2 rounded-lg font-bold">Reject</button><button data-action="updateOrderStatus" data-id="${o.id}" data-status="approved" class="bg-green-500 text-white px-5 py-2 rounded-lg font-bold">Approve</button></div>` : ''}</div></div>`;
+            },
+            bundleForm(b) {
+                const isEditing = b !== null;
+                const chaptersHtml = isEditing ? b.chapters.map(c => `<div class="flex items-center gap-2 mb-2 chapter-field" data-existing-url="${c.videoUrl || ''}"><input type="text" placeholder="Chapter Title" class="p-2 w-1/3 border rounded custom-input" required value="${c.title}"><div class="w-2/3"><input name="chapterVideo" type="file" class="p-2 w-full border rounded custom-input custom-file-input">${c.videoUrl ? `<p class="text-xs text-secondary mt-1">Current file uploaded. Choose new to replace.</p>` : ''}</div><button type="button" data-action="removeChapterField" class="bg-red-500 text-white px-2 py-1 rounded">&times;</button></div>`).join('') : `<div class="flex items-center gap-2 mb-2 chapter-field"><input type="text" placeholder="Chapter Title" class="p-2 w-1/3 border rounded custom-input" required><input name="chapterVideo" type="file" class="p-2 w-2/3 border rounded custom-input custom-file-input" required><button type="button" data-action="removeChapterField" class="bg-red-500 text-white px-2 py-1 rounded">&times;</button></div>`;
+                return `<h3 class="text-2xl font-bold mb-4">${isEditing ? 'Edit Bundle' : 'Create New Bundle'}</h3><form id="bundleForm" class="space-y-4"><input type="hidden" name="bundleId" value="${isEditing ? b.id : ''}"><div><label class="block font-semibold mb-1">Bundle Title</label><input name="bundleTitle" type="text" value="${isEditing ? b.title : ''}" class="p-3 w-full border rounded custom-input" required></div><div><label class="block font-semibold mb-1">Description</label><textarea name="bundleDescription" rows="3" class="p-3 w-full border rounded custom-input" required>${isEditing ? b.description : ''}</textarea></div><div><label class="block font-semibold mb-1">Price (₹)</label><input name="bundlePrice" type="number" step="0.01" value="${isEditing ? b.price : ''}" class="p-3 w-full border rounded custom-input" required></div><div><label class="block font-semibold mb-1">Logo</label>${isEditing && b.logo ? `<img src="${b.logo}" class="w-24 h-24 my-2 border rounded">` : ''}<input name="bundleLogo" type="file" accept="image/*" class="w-full text-sm custom-input custom-file-input" ${isEditing ? '' : 'required'}></div><div class="border-t pt-4 mt-4"><div class="flex justify-between items-center mb-2"><h4 class="font-bold">Chapters</h4><button type="button" data-action="addChapterField" class="bg-blue-500 text-white px-3 py-1 text-sm rounded-lg font-bold">+ Add Chapter</button></div><div id="chaptersContainer">${chaptersHtml}</div><p class="text-xs text-red-500 mt-2 font-semibold">⚠️ WARNING: Uploading large video files can break the application. Use small files only.</p></div><div class="flex gap-4 pt-4"><button type="button" onclick="App.renderPage('adminPanel', 'bundles')" class="w-1/2 bg-gray-500 text-white p-3 rounded-lg font-bold">Cancel</button><button type="submit" class="w-1/2 accent-gradient text-white p-3 rounded-lg font-bold">Save Bundle</button></div></form>`;
+            },
+        }
+    };
+    
+    document.addEventListener('DOMContentLoaded', () => App.init());
+    </script>
+</body>
+</html>
